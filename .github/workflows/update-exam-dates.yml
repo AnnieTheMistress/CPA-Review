@@ -6,6 +6,7 @@ on:
     paths:
       - 'scripts/update_exam_dates.py'
       - '.github/workflows/update-exam-dates.yml'
+      - 'tests/test_update_exam_dates.py'
   schedule:
     - cron: '17 1,13 * * *'
   workflow_dispatch:
@@ -22,10 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Test official-date verification and recovery
+        run: python -m unittest discover -s tests -p 'test_update_exam_dates.py' -v
       - name: Collect official announcements
         id: collect
         continue-on-error: true
@@ -41,6 +44,31 @@ jobs:
             git commit -m 'Update official exam schedule snapshot'
             git push origin HEAD:main
           fi
+      - name: Summarize source verification
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path('data/exam-dates.json')
+          if path.exists():
+              snapshot = json.loads(path.read_text(encoding='utf-8'))
+              lines = ['## Official exam-date verification', '', 'Snapshot: ' + snapshot.get('updatedAt', 'unknown'), '']
+              for year, entries in snapshot.get('years', {}).items():
+                  for kind, entry in entries.items():
+                      lines.append(f"- {year} {kind}: {entry.get('status', 'unknown')}")
+                      if entry.get('error'):
+                          lines.append('  - ' + entry['error'])
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+                  summary.write('\n'.join(lines) + '\n')
+          PY
+      - name: Retain verification snapshot for diagnosis
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: official-exam-date-verification
+          path: data/exam-dates.json
+          retention-days: 7
       - name: Report incomplete verification
         if: steps.collect.outcome == 'failure'
         run: |

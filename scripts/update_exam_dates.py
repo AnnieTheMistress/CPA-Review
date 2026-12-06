@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,6 +28,15 @@ PROVIDERS = {
         'https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202512/t20251229_27473.html',
         'https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202604/t20260427_27624.html',
         'https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202611/t20261103_28194.html']),
+}
+# Exam year is metadata, not the publication year embedded in a URL.
+# New, unannotated seeds conservatively affect both requested years on failure.
+SEED_EXAM_YEARS = {
+    'https://cicpa.org.cn/xxfb/tzgg/202512/t20251210_65740.html': 2026,
+    'https://kjs.mof.gov.cn/gongzuotongzhi/202511/t20251127_3977584.htm': 2026,
+    'https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202512/t20251229_27473.html': 2026,
+    'https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202604/t20260427_27624.html': 2026,
+    'https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202611/t20261103_28194.html': 2026,
 }
 
 
@@ -126,7 +136,7 @@ class Fetcher:
     def __call__(self, url):
         if not official_url(url):
             raise ValueError('Non-official URL rejected')
-        for attempt in range(2):
+        for attempt in range(3):
             if self.count >= self.max_requests:
                 raise RuntimeError('Request budget exhausted')
             self.count += 1
@@ -140,11 +150,19 @@ class Fetcher:
                         raise ValueError('Official page exceeds size limit')
                     return decode_html(data, response.headers.get('Content-Type', ''))
             except urllib.error.HTTPError as exc:
-                if attempt or (exc.code != 429 and exc.code < 500):
+                if attempt == 2 or self.count >= self.max_requests or (exc.code != 429 and exc.code < 500):
                     raise
             except (urllib.error.URLError, TimeoutError, ConnectionError):
-                if attempt:
+                if attempt == 2 or self.count >= self.max_requests:
                     raise
+            # Separate attempts so a brief outage/rate limit can actually recover.
+            time.sleep((1, 3)[attempt])
+
+
+def retrieval_error(stage, url, exc):
+    """Include the exact official source and failure, not just HTTPError."""
+    detail = f'HTTP {exc.code}' if isinstance(exc, urllib.error.HTTPError) else f'{type(exc).__name__}: {exc}'
+    return f'{stage} failed: {url} ({detail})'
 
 
 def relevant(kind, title):
@@ -226,7 +244,25 @@ def collect(year, old=None, fetcher=None, now=None, max_pages=6):
     for target in (year, year + 1):
         result['years'].setdefault(str(target), {})
     for kind, (base, ext, seeds) in PROVIDERS.items():
-        candidates = {url: '' for url in seeds if f'/{year - 1}' in url or f'/{year}' in url or f'/{year + 1}' in url}
+        candidates = {}
+        candidate_years = {}
+        # Reverify known sources even after their links leave the discovery window.
+        # Old JSON is input: require the same provider directory/article boundary.
+        for target in (year, year + 1):
+            previous = result['years'][str(target)].get(kind, {})
+            previous = previous if isinstance(previous, dict) else {}
+            for session in valid_old(previous.get('sessions', []), target):
+                url = session['sourceUrl']
+                relative = url[len(base):] if url.startswith(base) else ''
+                if re.fullmatch(r'\d{6}/t\d{8}_\d+\.html?', relative):
+                    candidates[url] = session['sourceTitle']
+                    candidate_years.setdefault(url, set()).add(target)
+        for url in seeds:
+            seed_year = SEED_EXAM_YEARS.get(url)
+            if seed_year in (year, year + 1) or (seed_year is None and any(f'/{y}' in url for y in (year - 1, year, year + 1))):
+                candidates.setdefault(url, '')
+                if seed_year is not None:
+                    candidate_years.setdefault(url, set()).add(seed_year)
         listing_errors = []
         for index in range(max_pages):
             list_url = base if index == 0 else base + f'index_{index}.{ext}'
@@ -248,7 +284,7 @@ def collect(year, old=None, fetcher=None, now=None, max_pages=6):
                 if count and index + 1 >= int(count[1]):
                     break
             except Exception as exc:
-                listing_errors.append(f'List retrieval failed: {type(exc).__name__}')
+                listing_errors.append(retrieval_error('List retrieval', list_url, exc))
                 break
         dates = {year: {}, year + 1: {}}
         errors = {year: list(listing_errors), year + 1: list(listing_errors)}
@@ -261,19 +297,21 @@ def collect(year, old=None, fetcher=None, now=None, max_pages=6):
                         continue
                     sessions = parse_sessions(kind, page, target, url, title)
                     if not sessions:
-                        errors[target].append('Relevant announcement has no supported explicit exam date')
+                        errors[target].append(f'Relevant announcement has no supported explicit exam date: {url}')
                     for session in sessions:
                         session['verifiedAt'] = now
-                        # Later monthly fund announcements override annual-plan provenance.
-                        dates[target][session['date']] = session
+                        # Monthly notices take precedence regardless of fetch order.
+                        if kind == 'fund' and '年度考试计划' in title:
+                            dates[target].setdefault(session['date'], session)
+                        else:
+                            dates[target][session['date']] = session
             except Exception as exc:
                 title_years = [y for y in (year, year + 1) if str(y) in listed_title]
                 if not title_years:
-                    # Known seeds declare their exam year independently of publication date.
-                    title_years = [2026] if url in seeds else [year, year + 1]
+                    title_years = candidate_years.get(url, {year, year + 1})
                 for target in title_years:
                     if target in errors:
-                        errors[target].append(f'Announcement retrieval/parse failed: {type(exc).__name__}')
+                        errors[target].append(retrieval_error('Announcement retrieval/parse', url, exc))
         for target in (year, year + 1):
             previous = result['years'][str(target)].get(kind, {})
             previous = previous if isinstance(previous, dict) else {}
@@ -340,6 +378,11 @@ def main(argv=None):
     summary = {year: {kind: entry['status'] for kind, entry in entries.items()}
                for year, entries in result['years'].items() if year in (str(args.year), str(args.year + 1))}
     print(json.dumps(summary, ensure_ascii=False))
+    for year, entries in result['years'].items():
+        if year in summary:
+            for kind, entry in entries.items():
+                if entry.get('error'):
+                    print(f"{year} {kind}: {entry['error']}")
     return 1 if any(status == 'stale' for entries in summary.values() for status in entries.values()) else 0
 
 
