@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T19:54:40.591500+00:00",
+  "updatedAt": "2026-12-23T07:14:39.147391+00:00",
   "years": {
     "2026": {
       "cpa": {
-        "status": "published",
-        "attemptedAt": "2026-12-22T19:54:40.591500+00:00",
+        "status": "stale",
+        "attemptedAt": "2026-12-23T07:14:39.147391+00:00",
         "checkedAt": "2026-12-22T19:54:40.591500+00:00",
         "sessions": [
           {
@@ -17,12 +17,13 @@
             "sourceTitle": "关于发布2026年注册会计师全国统一考试报名时间和考试时间的公告",
             "verifiedAt": "2026-12-22T19:54:40.591500+00:00"
           }
-        ]
+        ],
+        "error": "List retrieval failed: https://cicpa.org.cn/xxfb/tzgg/ (URLError: <urlopen error _ssl.c:994: The handshake operation timed out>); Announcement retrieval/parse failed: https://cicpa.org.cn/xxfb/tzgg/202512/t20251210_65740.html (URLError: <urlopen error _ssl.c:994: The handshake operation timed out>)"
       },
       "intermediate": {
         "status": "published",
-        "attemptedAt": "2026-12-22T19:54:40.591500+00:00",
-        "checkedAt": "2026-12-22T19:54:40.591500+00:00",
+        "attemptedAt": "2026-12-23T07:14:39.147391+00:00",
+        "checkedAt": "2026-12-23T07:14:39.147391+00:00",
         "sessions": [
           {
             "id": "intermediate-2026-09-05",
@@ -31,14 +32,14 @@
             "label": "中级会计",
             "sourceUrl": "https://kjs.mof.gov.cn/gongzuotongzhi/202511/t20251127_3977584.htm",
             "sourceTitle": "关于2026年度全国会计专业技术资格考试考务日程安排及有关事项的通知",
-            "verifiedAt": "2026-12-22T19:54:40.591500+00:00"
+            "verifiedAt": "2026-12-23T07:14:39.147391+00:00"
           }
         ]
       },
       "fund": {
         "status": "published",
-        "attemptedAt": "2026-12-22T19:54:40.591500+00:00",
-        "checkedAt": "2026-12-22T19:54:40.591500+00:00",
+        "attemptedAt": "2026-12-23T07:14:39.147391+00:00",
+        "checkedAt": "2026-12-23T07:14:39.147391+00:00",
         "sessions": [
           {
             "id": "fund-2026-05-23",
@@ -47,7 +48,7 @@
             "label": "全国统一考试",
             "sourceUrl": "https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202604/t20260427_27624.html",
             "sourceTitle": "2026年5月基金从业资格考试公告",
-            "verifiedAt": "2026-12-22T19:54:40.591500+00:00"
+            "verifiedAt": "2026-12-23T07:14:39.147391+00:00"
           },
           {
             "id": "fund-2026-11-28",
@@ -56,15 +57,15 @@
             "label": "全国统一考试",
             "sourceUrl": "https://www.amac.org.cn/fwdt/wyb/rygl/cyks/cykstz/202611/t20261103_28194.html",
             "sourceTitle": "2026年11月基金从业资格考试公告",
-            "verifiedAt": "2026-12-22T19:54:40.591500+00:00"
+            "verifiedAt": "2026-12-23T07:14:39.147391+00:00"
           }
         ]
       }
     },
     "2027": {
       "cpa": {
-        "status": "published",
-        "attemptedAt": "2026-12-22T19:54:40.591500+00:00",
+        "status": "stale",
+        "attemptedAt": "2026-12-23T07:14:39.147391+00:00",
         "checkedAt": "2026-12-22T19:54:40.591500+00:00",
         "sessions": [
           {
@@ -76,12 +77,13 @@
             "sourceTitle": "关于发布2027年注册会计师全国统一考试报名时间和考试时间的公告",
             "verifiedAt": "2026-12-22T19:54:40.591500+00:00"
           }
-        ]
+        ],
+        "error": "List retrieval failed: https://cicpa.org.cn/xxfb/tzgg/ (URLError: <urlopen error _ssl.c:994: The handshake operation timed out>); Announcement retrieval/parse failed: https://cicpa.org.cn/xxfb/tzgg/202612/t20261203_66207.html (URLError: <urlopen error _ssl.c:994: The handshake operation timed out>)"
       },
       "intermediate": {
         "status": "published",
-        "attemptedAt": "2026-12-22T19:54:40.591500+00:00",
-        "checkedAt": "2026-12-22T19:54:40.591500+00:00",
+        "attemptedAt": "2026-12-23T07:14:39.147391+00:00",
+        "checkedAt": "2026-12-23T07:14:39.147391+00:00",
         "sessions": [
           {
             "id": "intermediate-2027-09-04",
@@ -90,13 +92,13 @@
             "label": "中级会计",
             "sourceUrl": "https://kjs.mof.gov.cn/gongzuotongzhi/202612/t20261214_4006444.htm",
             "sourceTitle": "关于2027年度全国会计专业技术资格考试考务日程安排及有关事项的通知",
-            "verifiedAt": "2026-12-22T19:54:40.591500+00:00"
+            "verifiedAt": "2026-12-23T07:14:39.147391+00:00"
           }
         ]
       },
       "fund": {
         "status": "unpublished",
-        "attemptedAt": "2026-12-22T19:54:40.591500+00:00",
+        "attemptedAt": "2026-12-23T07:14:39.147391+00:00",
         "checkedAt": null,
         "sessions": []
       }
